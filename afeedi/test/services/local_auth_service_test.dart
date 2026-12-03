@@ -1,5 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:afeedi/services/local_auth_service.dart';
 import 'package:afeedi/core/storage/local_storage_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -12,6 +14,8 @@ void main() {
   late LocalAuthService authService;
   late Directory tempDir;
 
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   setUpAll(() async {
     tempDir = await Directory.systemTemp.createTemp('afeedi_test');
     const MethodChannel channel = MethodChannel('plugins.flutter.io/path_provider');
@@ -20,6 +24,14 @@ void main() {
       (MethodCall methodCall) async => tempDir.path,
     );
     Hive.init(tempDir.path);
+
+    const MethodChannel channel = MethodChannel('plugins.flutter.io/path_provider');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall methodCall) async {
+      if (methodCall.method == 'getApplicationDocumentsDirectory') {
+        return tempDir.path;
+      }
+      return null;
+    });
   });
 
   tearDownAll(() async {
@@ -30,6 +42,7 @@ void main() {
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
+    FlutterSecureStorage.setMockInitialValues({});
     await LocalStorageService.instance.initialize();
     await LocalStorageService.instance.clearAllData();
     authService = LocalAuthService.instance;
@@ -49,9 +62,9 @@ void main() {
       expect(user, isNotNull);
       expect(user!.email, email);
 
-      // Verify that password is NOT stored as plain text in SharedPreferences
-      final prefs = await SharedPreferences.getInstance();
-      final credentialsJson = prefs.getString('user_credentials_${user.id}');
+      // Verify that password is NOT stored as plain text in SecureStorage
+      const secureStorage = FlutterSecureStorage();
+      final credentialsJson = await secureStorage.read(key: 'user_credentials_${user.id}');
       expect(credentialsJson, isNotNull);
 
       final credentials = jsonDecode(credentialsJson!);
@@ -93,9 +106,9 @@ void main() {
       final user1 = await authService.signUp(email: 'user1@test.com', password: password1);
       final user2 = await authService.signUp(email: 'user2@test.com', password: password2);
 
-      final prefs = await SharedPreferences.getInstance();
-      final creds1 = jsonDecode(prefs.getString('user_credentials_${user1!.id}')!);
-      final creds2 = jsonDecode(prefs.getString('user_credentials_${user2!.id}')!);
+      const secureStorage = FlutterSecureStorage();
+      final creds1 = jsonDecode((await secureStorage.read(key: 'user_credentials_${user1!.id}'))!);
+      final creds2 = jsonDecode((await secureStorage.read(key: 'user_credentials_${user2!.id}'))!);
 
       expect(creds1['password'], isNot(creds2['password']));
     });

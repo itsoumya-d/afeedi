@@ -1,0 +1,22 @@
+{
+  "benchmark": "applyDiversityToRecommendations",
+  "algorithm_version": "3.0.0",
+  "trials": 1000,
+  "feed_size": 12,
+  "categories": [
+    "video",
+    "article",
+    "podcast"
+  ],
+  "elapsed_ms": 23,
+  "baseline_round_robin_feed": {
+    "mean_adjacent_same_category_rate": 0.0,
+    "mean_max_consecutive_streak": 1.0,
+    "mean_top3_relevance_score": 0.93
+  },
+  "apply_diversity_output": {
+    "mean_adjacent_same_category_rate": 0.8182,
+    "mean_max_consecutive_streak": 4.0,
+    "mean_top3_relevance_score": 0.7046
+  }
+}
